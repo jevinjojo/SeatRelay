@@ -96,6 +96,9 @@ async function refresh() {
   if (mode !== "live" || reading) return;
   const current = session;
   reading = true;
+  const button = $("refresh");
+  button.disabled = true;
+  button.textContent = "Checking…";
   try {
     await load();
     const id = ticketId(), q = contracts.queue;
@@ -105,10 +108,15 @@ async function refresh() {
     if (session !== current || mode !== "live") return;
     $("queue").replaceChildren(row("People waiting", String(count)), row("Next wallet", next === zero ? "Empty" : shorten(next)), row("Available returns", String(open)), row("Ticket #" + id, admission !== zero ? "Admitted " + shorten(admission) : owner !== zero ? "Held by " + shorten(owner) : "No active holder"));
     $("trail-label").textContent = "LIVE TESTNET";
+    $("mode-label").textContent = "Live testnet data · checked " + new Date().toLocaleTimeString();
     controls();
   } catch (err) {
     if (current === session && mode === "live") status(err.shortMessage || err.message);
-  } finally { reading = false; }
+  } finally {
+    reading = false;
+    button.disabled = false;
+    button.textContent = "Refresh";
+  }
 }
 function controls() {
   for (const id of ["issue", "cancel", "join", "leave"]) $(id).disabled = busy || !contracts || !account;

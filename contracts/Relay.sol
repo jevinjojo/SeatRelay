@@ -29,7 +29,8 @@ contract Relay {
     function react(LogRecord calldata record) external {
         require(msg.sender == address(SYSTEM), "Only Omni");
         if (record.chainId != 84532 || record.contractAddress != ticket || record.topic0 != CANCELLED) return;
-        SYSTEM.requestCallbackV_1_0(IOmni.Callback(11155111, queue, 350000,
+        // The destination proxy reserves part of this budget before calling Queue.
+        SYSTEM.requestCallbackV_1_0(IOmni.Callback(11155111, queue, 1000000,
             abi.encodeWithSignature("release(address,uint256)", address(0), record.topic1)));
         emit Forwarded(record.topic1, record.txHash);
     }

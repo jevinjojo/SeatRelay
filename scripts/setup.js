@@ -25,7 +25,7 @@ run.onclick=async()=>{
   run.disabled=true;
   try {
     const [account]=await ethereum.request({method:'eth_requestAccounts'});
-    const key='seatrelay-v1-'+account.toLowerCase();
+    const key='seatrelay-v2-'+account.toLowerCase();
     const state=JSON.parse(localStorage.getItem(key) || '{}');
     const persist=()=>localStorage.setItem(key,JSON.stringify(state));
     async function step(name,chain,send) {

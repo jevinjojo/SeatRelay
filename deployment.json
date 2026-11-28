@@ -1,0 +1,14 @@
+{
+  "ticketTx": "0x2b7f572cfffa6cca60b3cbcff8ceafa88ead8657509ae52c343e69433c342c11",
+  "ticket": "0x0919cC3BE6ECb0983E779221292DF451968Ed6BE",
+  "queueTx": "0xc76dadce7f0ab5c5c8c8653aa9a44cfb50909844c92ae6f4bcf220c9242b12a8",
+  "queue": "0x328D1F23901D1dB36c347E6dE860951272cEC295",
+  "relayTx": "0x2423514acf3156c220c5574c5f39d20ed2f85015b2a493e1291c1ace3fd73658",
+  "relay": "0x54D0e77e71CCB1ce18A446FED9bE10b7c24f7900",
+  "boundTx": "0x70a8d743f47e589161243c75918db3f808dc7952f50f7d7c8ee0a5ad59c1ece0",
+  "bound": true,
+  "relayReserveTx": "0xaa97aa8494d5a71f32f528ce4bbf64e4c9ce5a22baf2b1ea2d518fa583a82cd3",
+  "relayReserve": true,
+  "queueReserveTx": "0x115fe5d0bb47e58bdb6575962c07700407f6c0ebf0ee851144f76a0fab5e9e51",
+  "queueReserve": true
+}

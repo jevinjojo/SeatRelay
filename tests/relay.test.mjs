@@ -29,6 +29,7 @@ test('cancellation travels through Omni and promotes exactly one eligible waiter
       function deliver(Relay r,Relay.LogRecord calldata l) external {r.react(l);}
       function requestCallbackV_1_0(Callback calldata c) external {
         require(c.chainId==11155111 && bytes4(c.payload)==Queue.release.selector);
+        require(c.gasLimit >= 600000, "Insufficient budget after proxy overhead");
         (,uint256 seat)=abi.decode(c.payload[4:],(address,uint256));
         Queue(c.recipient).release(msg.sender,seat);
       }
