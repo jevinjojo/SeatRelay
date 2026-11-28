@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#222722"><title>SeatRelay · Workshop desk</title>
+  <link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header><div class="shell mast"><a href="/" class="brand"><span class="mark" aria-hidden="true">≋</span>SeatRelay</a><span class="mast-note">Workshop desk</span></div></header>
+  <main class="shell">
+    <div class="context"><span>Workshop operations</span><div class="switch" aria-label="Data mode"><button id="preview" aria-pressed="true">Walkthrough</button><button id="live" aria-pressed="false">Live testnet</button></div></div>
+    <section class="hero">
+      <div class="hero-info"><span class="eyebrow"><i></i> Open workshop</span><h1>Creative<br><em>coding lab.</em></h1><p>One returned ticket goes to the next person in line. The workshop desk can be closed while the handoff runs.</p></div>
+      <div class="ticket" aria-hidden="true"><div class="ticket-top">SeatRelay <span>ADMISSION</span></div><div class="ticket-body"><span>Creative coding lab</span><strong>Admit one</strong></div><div class="ticket-stub"><span class="barcode"></span><b>SR / CCL</b></div></div>
+    </section>
+    <div class="section-title"><h2>Workshop desk</h2><span id="mode-label">Simulated walkthrough</span></div>
+    <div class="grid">
+      <section class="panel"><div class="panel-head"><h3>Seat handoff</h3></div>
+        <div id="preview-actions"><p>Return Alex’s ticket to see who moves off the waitlist.</p><div class="seat-row"><span class="avatar">A</span><div><b id="holder">Alex</b><small id="holder-note">Current ticket holder</small></div><strong class="seat">Seat 01</strong></div><div class="buttons"><button class="primary" id="run">Return ticket</button><button id="reset">Reset</button></div></div>
+        <div id="live-actions" hidden><p id="connect-note">Connect a wallet to sign testnet actions.</p><div class="buttons"><button id="connect">Connect wallet</button><button id="refresh">Refresh</button></div>
+        <label for="ticket-id">Ticket number</label><input id="ticket-id" type="number" min="1" step="1" value="1">
+        <div class="buttons"><button id="cancel" class="primary">Return ticket</button></div>
+        <details><summary>Organizer tools</summary><label for="recipient">New ticket holder’s wallet</label><input id="recipient" placeholder="0x…" spellcheck="false"><button id="issue">Issue ticket</button></details></div>
+      </section>
+      <section class="panel"><div class="panel-head"><h3>Waitlist</h3></div><div id="queue"></div><div id="queue-actions" class="buttons" hidden><button id="join" class="primary">Join waitlist</button><button id="leave">Leave waitlist</button></div></section>
+    </div>
+    <section class="panel trail"><div class="panel-head"><h3>Activity</h3><span class="num" id="trail-label">WALKTHROUGH</span></div><ol id="activity"></ol></section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <footer>SeatRelay <span>Built with Reactive Network</span></footer>
+  </main>
+</body>
+</html>
+
