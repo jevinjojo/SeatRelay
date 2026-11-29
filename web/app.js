@@ -92,6 +92,28 @@ function ticketId() {
   if (!/^[1-9][0-9]*$/.test(raw)) throw new Error("Enter a ticket number of 1 or higher.");
   return BigInt(raw);
 }
+async function refreshRoster(limit, current) {
+  const rows = [];
+  for (let end = limit; end > 1n; end -= 12n) {
+    if (session !== current) return;
+    const batch = [];
+    for (let id = end - 1n; id > 0n && id >= end - 12n; id--) {
+      batch.push(Promise.all([contracts.ticket.holder(id), contracts.queue.admitted(id)])
+        .then(([owner, admitted]) => {
+          const wallet = admitted !== zero ? admitted : owner;
+          if (wallet === zero) return null;
+          const state = admitted !== zero ? "Admitted from waitlist" : "Ticket held";
+          const entry = row("Ticket #" + id, state + " · " + shorten(wallet));
+          entry.title = wallet;
+          return entry;
+        }));
+    }
+    rows.push(...(await Promise.all(batch)).filter(Boolean));
+  }
+  if (session !== current) return;
+  $("roster").replaceChildren(...rows);
+  if (!rows.length) $("roster").textContent = "No seats currently held.";
+}
 async function refresh() {
   if (mode !== "live" || reading) return;
   const current = session;
@@ -102,14 +124,19 @@ async function refresh() {
   try {
     await load();
     const id = ticketId(), q = contracts.queue;
-    const [count, open, next, admission, owner] = await Promise.all([
-      q.waiting(), q.available(), q.first(), q.admitted(id), contracts.ticket.holder(id)
+    void loadMyTickets();
+    const [count, open, next, admission, owner, nextId] = await Promise.all([
+      q.waiting(), q.available(), q.first(), q.admitted(id), contracts.ticket.holder(id), contracts.ticket.nextId()
     ]);
     if (session !== current || mode !== "live") return;
+    if (String(id) !== $("ticket-id").value) return;
+    $("issued-count").textContent = String(nextId - 1n);
     $("queue").replaceChildren(row("People waiting", String(count)), row("Next wallet", next === zero ? "Empty" : shorten(next)), row("Available returns", String(open)), row("Ticket #" + id, admission !== zero ? "Admitted " + shorten(admission) : owner !== zero ? "Held by " + shorten(owner) : "No active holder"));
     $("trail-label").textContent = "LIVE TESTNET";
     $("mode-label").textContent = "Live testnet data · checked " + new Date().toLocaleTimeString();
     controls();
+    try { await refreshRoster(nextId, current); }
+    catch { if (session === current) $("roster").textContent = "Could not load the roster. Click Refresh to retry."; }
   } catch (err) {
     if (current === session && mode === "live") status(err.shortMessage || err.message);
   } finally {
@@ -118,8 +145,54 @@ async function refresh() {
     button.textContent = "Refresh";
   }
 }
+let ticketRead = 0;
+async function loadMyTickets() {
+  const request = ++ticketRead, wallet = account;
+  const list = $("my-tickets");
+  if (!wallet || mode !== "live") {
+    list.textContent = "Connect your wallet to see your active tickets.";
+    return;
+  }
+  try {
+    await load();
+    const limit = await contracts.ticket.nextId();
+    const items = [];
+    for (let start = 1n; start < limit; start += 25n) {
+      if (request !== ticketRead) return;
+      const ids = [];
+      for (let id = start; id < limit && id < start + 25n; id++) ids.push(id);
+      const holders = await Promise.all(ids.map(id => contracts.ticket.holder(id)));
+      ids.forEach((id, index) => {
+        if (holders[index].toLowerCase() !== wallet.toLowerCase()) return;
+        const item = row("Ticket #" + id, "Active");
+        const button = document.createElement("button");
+        button.textContent = "Return ticket #" + id;
+        button.disabled = busy;
+        button.onclick = async () => {
+          if (busy || account !== wallet) return;
+          $("ticket-id").value = String(id);
+          try { await send("ticket", "cancel", [id], "Ticket #" + id + " returned"); }
+          catch (error) { status(error.shortMessage || error.message); }
+        };
+        item.append(button); items.push(item);
+      });
+    }
+    if (request !== ticketRead || mode !== "live") return;
+    if (items.length) list.replaceChildren(...items);
+    else list.textContent = "No active tickets for this wallet.";
+  } catch {
+    if (request === ticketRead) list.textContent = "Could not read your tickets. Click Refresh to retry.";
+  }
+}
+function walletChanged(accounts) {
+  account = accounts[0] || "";
+  $("my-tickets").textContent = "Checking your tickets…";
+  controls();
+  void loadMyTickets();
+}
 function controls() {
-  for (const id of ["issue", "cancel", "join", "leave"]) $(id).disabled = busy || !contracts || !account;
+  for (const id of ["issue", "join", "leave"]) $(id).disabled = busy || !contracts || !account;
+  for (const button of $("my-tickets").querySelectorAll("button")) button.disabled = busy;
   $("connect").disabled = busy;
   $("connect").textContent = account ? shorten(account) : "Connect wallet";
   $("connect-note").textContent = account ? "Connected wallet · " + shorten(account) : "Connect a wallet to sign testnet actions.";
@@ -127,6 +200,7 @@ function controls() {
 async function changeMode(which) {
   mode = which; session++; clearInterval(poll); clearTimeout(timer); status("");
   const live = mode === "live";
+  $("roster-panel").hidden = !live;
   $("preview").setAttribute("aria-pressed", String(!live)); $("live").setAttribute("aria-pressed", String(live));
   $("mode-label").textContent = live ? "Live testnet data" : "Simulated walkthrough";
   $("trail-label").textContent = live ? "LIVE TESTNET" : "WALKTHROUGH";
@@ -139,7 +213,7 @@ async function changeMode(which) {
 async function connect() {
   if (!window.ethereum) throw new Error("Open this page in a browser with MetaMask.");
   const accounts = await ethereum.request({ method: "eth_requestAccounts" });
-  account = accounts[0] || ""; controls();
+  walletChanged(accounts);
 }
 async function send(chain, method, args, message) {
   if (busy) return;
@@ -159,11 +233,22 @@ async function send(chain, method, args, message) {
     const tx = await contract[method](...args);
     const entry = {message: message + " · pending",link: network.scan + "/tx/" + tx.hash};
     liveLog.unshift(entry); storeTrail(); drawActivity(); status("Submitted. Waiting for confirmation…");
-    try { await tx.wait(); } catch (err) { entry.message = message + " · confirmation unavailable"; throw err; }
+    let receipt;
+    try { receipt = await tx.wait(); } catch (err) { entry.message = message + " · confirmation unavailable"; throw err; }
+    if (method === "issue") {
+      const issued = receipt.logs.find(log =>
+        log.address.toLowerCase() === config.ticket.toLowerCase() && log.eventName === "Issued"
+      );
+      if (issued) {
+        const id = issued.args.id.toString();
+        $("ticket-id").value = id;
+        message = "Ticket #" + id + " issued to " + shorten(issued.args.attendee);
+      }
+    }
     entry.message = message + " · confirmed";
-    status("Confirmed on " + network.name + ".");
+    status(method === "issue" ? entry.message : "Confirmed on " + network.name + ".");
     if (method === "cancel") liveLog.unshift({message: "Follow the origin event through Lasna to its callback.",link: "https://lasna.reactscan.net/search?q=" + tx.hash});
-    await refresh();
+    await Promise.all([refresh(), loadMyTickets()]);
   } finally { busy = false; controls(); storeTrail(); drawActivity(); }
 }
 function action(id, fn) {
@@ -177,11 +262,10 @@ action("issue", () => {
   if (!sdk.isAddress(recipient) || recipient === zero) throw new Error("Enter a valid attendee wallet address.");
   return send("ticket", "issue", [recipient], "Ticket issued to " + shorten(recipient));
 });
-action("cancel", () => send("ticket", "cancel", [ticketId()], "Ticket #" + ticketId() + " returned"));
 action("join", () => send("queue", "join", [], "Joined the waitlist"));
 action("leave", () => send("queue", "leave", [], "Left the waitlist"));
 $("preview").onclick = () => changeMode("preview"); $("live").onclick = () => changeMode("live");
 $("ticket-id").onchange = refresh;
-window.ethereum?.on?.("accountsChanged", accounts => { account = accounts[0] || ""; controls(); });
+window.ethereum?.on?.("accountsChanged", walletChanged);
 walkthrough();
 

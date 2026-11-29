@@ -18,12 +18,13 @@
       <section class="panel"><div class="panel-head"><h3>Seat handoff</h3></div>
         <div id="preview-actions"><p>Return Alex’s ticket to see who moves off the waitlist.</p><div class="seat-row"><span class="avatar">A</span><div><b id="holder">Alex</b><small id="holder-note">Current ticket holder</small></div><strong class="seat">Seat 01</strong></div><div class="buttons"><button class="primary" id="run">Return ticket</button><button id="reset">Reset</button></div></div>
         <div id="live-actions" hidden><p id="connect-note">Connect a wallet to sign testnet actions.</p><div class="buttons"><button id="connect">Connect wallet</button><button id="refresh">Refresh</button></div>
-        <label for="ticket-id">Ticket number</label><input id="ticket-id" type="number" min="1" step="1" value="1">
-        <div class="buttons"><button id="cancel" class="primary">Return ticket</button></div>
-        <details><summary>Organizer tools</summary><label for="recipient">New ticket holder’s wallet</label><input id="recipient" placeholder="0x…" spellcheck="false"><button id="issue">Issue ticket</button></details></div>
+        <h4>My tickets</h4><div id="my-tickets" aria-live="polite">Connect your wallet to see your active tickets.</div>
+        <label for="ticket-id">Inspect ticket number</label><input id="ticket-id" type="number" min="1" step="1" value="1">
+        <details><summary>Organizer tools</summary><p>Tickets issued: <strong id="issued-count">—</strong></p><label for="recipient">New ticket holder’s wallet</label><input id="recipient" placeholder="0x…" spellcheck="false"><button id="issue">Issue ticket</button></details></div>
       </section>
       <section class="panel"><div class="panel-head"><h3>Waitlist</h3></div><div id="queue"></div><div id="queue-actions" class="buttons" hidden><button id="join" class="primary">Join waitlist</button><button id="leave">Leave waitlist</button></div></section>
     </div>
+    <section id="roster-panel" class="panel trail" hidden><div class="panel-head"><h3>Workshop roster</h3></div><div id="roster">Loading seats…</div></section>
     <section class="panel trail"><div class="panel-head"><h3>Activity</h3><span class="num" id="trail-label">WALKTHROUGH</span></div><ol id="activity"></ol></section>
     <p id="status" role="status" aria-live="polite"></p>
     <footer>SeatRelay <span>Built with Reactive Network</span></footer>

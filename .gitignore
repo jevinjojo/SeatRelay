@@ -3,3 +3,5 @@ build/
 .env*
 deployment.json
 *.log
+
+.vercel

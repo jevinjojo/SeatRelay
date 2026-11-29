@@ -1,6 +1,22 @@
+<img src="media/seatrelay-logo.png" alt="SeatRelay ticket logo" width="96" height="96">
+
 # SeatRelay
 
 A returned workshop ticket on Base Sepolia admits the next waiting attendee on Ethereum Sepolia. Reactive Omni watches for the cancellation on Lasna. The organizer can close the dashboard before a ticket is returned.
+
+**[Open the live dashboard](https://seatrelay.vercel.app)** and select **Live testnet**. The workshop roster shows who currently holds a ticket and who was admitted from the waitlist. Anyone can read it without connecting a wallet. Attendees who connect their wallet can find and return their active tickets under **My tickets**.
+
+## Follow ticket #2
+
+Wallet `0x97CA…5856` was first in line when the holder returned ticket #2. The queue admitted that wallet under the same ticket number. These are the three transactions behind the handoff.
+
+| Network | What happened | Receipt |
+| --- | --- | --- |
+| Base Sepolia | The ticket contract recorded the return of ticket #2. | [Ticket return](https://sepolia.basescan.org/tx/0xf06364e01d30d5ee2384b17844bfa6b86ce532dc9146ca89cba82e839deda847) |
+| Reactive Lasna | The relay received the cancellation event and requested a callback. | [Reaction and callback trace](https://lasna.reactscan.net/tx/0xc5d8a24a439ebb7c6d6f0db6ce05e10f8a67cf8bb051c7c2e25494361168ac69) |
+| Ethereum Sepolia | The queue recorded the admission and removed the attendee from the waitlist. | [Admission receipt](https://sepolia.etherscan.io/tx/0x9591fcc73f7b53308607bfece4eeb3ed3ef59b9a27b7cd26b145751d6f0f9ec5) |
+
+The public contract addresses and deployment transaction hashes are in [deployment.json](deployment.json).
 
 ## Run locally
 
@@ -12,7 +28,7 @@ npm test
 npm start
 ```
 
-Open http://127.0.0.1:4173 for the interactive walkthrough. It uses example data. Switch to the live view after deployment.
+Open http://127.0.0.1:4173 for the interactive walkthrough with example data. Select **Live testnet** to use the existing deployment.
 
 ## Deploy to testnets
 
@@ -45,4 +61,4 @@ Keep both contract reserves funded. If a callback stalls, inspect its status and
 
 ## License
 
-MIT.
+[MIT](LICENSE).
